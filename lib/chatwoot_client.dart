@@ -97,6 +97,11 @@ class ChatwootClient {
     _repository.sendAction(action);
   }
 
+  ///Updates the current contact with [update] (e.g. `{"name": "..."}`).
+  ///Failures are reported through [ChatwootCallbacks.onError].
+  Future<void> updateContact(Map<String, dynamic> update) =>
+      _repository.updateContact(update);
+
   ///Disposes chatwoot client and cancels all stream subscriptions
   dispose() {
     final container = providerContainerMap[_parameters.clientInstanceKey]!;

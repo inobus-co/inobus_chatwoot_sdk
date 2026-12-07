@@ -39,6 +39,8 @@ abstract class ChatwootRepository {
 
   Future<void> sendMessage(ChatwootNewMessageRequest request);
 
+  Future<void> updateContact(Map<String, dynamic> update);
+
   void sendAction(ChatwootActionType action);
 
   Future<void> clear();
@@ -151,6 +153,17 @@ class ChatwootRepositoryImpl extends ChatwootRepository {
     } on ChatwootClientException catch (e) {
       callbacks.onError?.call(
           ChatwootClientException(e.cause, e.type, data: request.echoId));
+    }
+  }
+
+  ///Updates the current contact (e.g. name) and persists the refreshed contact
+  @override
+  Future<void> updateContact(Map<String, dynamic> update) async {
+    try {
+      final contact = await clientService.updateContact(update);
+      await localStorage.contactDao.saveContact(contact);
+    } on ChatwootClientException catch (e) {
+      callbacks.onError?.call(e);
     }
   }
 
