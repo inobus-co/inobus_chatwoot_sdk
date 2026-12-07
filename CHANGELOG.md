@@ -1,3 +1,8 @@
+## [1.0.4] - Dec 7,2026
+
+### Added
+- `ChatwootClient.updateContact` to update the current contact (e.g. name) after the client is created.
+
 ## [1.0.3] - Nov 24,2026
 
 ### Fixed
