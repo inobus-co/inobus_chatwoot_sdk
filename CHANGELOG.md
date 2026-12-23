@@ -1,3 +1,10 @@
+## [1.0.5] - Dec 23,2026
+
+### Fixed
+- `ChatwootClient.clearData` now clears the requested client instance. It previously used an empty instance key and cleared nothing.
+- `ChatwootClient.clearData` opens the hive boxes itself, so it works before any client has been created in the session.
+- `ChatwootClient.clearData` no longer disposes the provider container of a client that is still open for the same instance.
+
 ## [1.0.4] - Dec 7,2026
 
 ### Added
