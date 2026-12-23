@@ -185,35 +185,46 @@ class ChatwootClient {
   static Map<String, ProviderContainer> providerContainerMap = Map();
 
   ///Clears all persisted chatwoot data on device for a particular chatwoot client instance.
-  ///See [getClientInstanceKey] on how chatwoot client instance are differentiated
+  ///See [getClientInstanceKey] on how chatwoot client instance are differentiated.
+  ///
+  ///Can be called while no client is open (e.g. right after app start): the hive boxes are opened first.
+  ///If a client for the same instance is still open, its data is cleared but the client is left usable;
+  ///dispose it as usual.
   static Future<void> clearData({
     required String baseUrl,
     required String inboxIdentifier,
     String? userIdentifier,
+    int hiveTypeIdBase = kDefaultChatwootHiveTypeIdBase,
   }) async {
     final clientInstanceKey = getClientInstanceKey(
       baseUrl: baseUrl,
       inboxIdentifier: inboxIdentifier,
       userIdentifier: userIdentifier,
     );
-    providerContainerMap.putIfAbsent(
-      clientInstanceKey,
-      () => ProviderContainer(),
-    );
-    final container = providerContainerMap[clientInstanceKey]!;
     final params = ChatwootParameters(
       isPersistenceEnabled: true,
-      baseUrl: "",
-      inboxIdentifier: "",
-      clientInstanceKey: "",
+      baseUrl: baseUrl,
+      inboxIdentifier: inboxIdentifier,
+      clientInstanceKey: clientInstanceKey,
+      userIdentifier: userIdentifier,
     );
 
-    final localStorage = container.read(localStorageProvider(params));
-    await localStorage.clear();
+    final openContainer = providerContainerMap[clientInstanceKey];
+    if (openContainer != null) {
+      await openContainer.read(localStorageProvider(params)).clear();
+      return;
+    }
 
-    localStorage.dispose();
-    container.dispose();
-    providerContainerMap.remove(clientInstanceKey);
+    await LocalStorage.openDB(typeIdBase: hiveTypeIdBase);
+
+    final container = ProviderContainer();
+    try {
+      final localStorage = container.read(localStorageProvider(params));
+      await localStorage.clear();
+      localStorage.dispose();
+    } finally {
+      container.dispose();
+    }
   }
 
   /// Clears all persisted chatwoot data on device.
