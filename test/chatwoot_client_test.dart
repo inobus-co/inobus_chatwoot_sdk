@@ -1,4 +1,5 @@
 import 'package:inobus_chatwoot_sdk/chatwoot_client.dart';
+import 'package:inobus_chatwoot_sdk/chatwoot_parameters.dart';
 import 'package:inobus_chatwoot_sdk/data/chatwoot_repository.dart';
 import 'package:inobus_chatwoot_sdk/data/local/entity/chatwoot_user.dart';
 import 'package:inobus_chatwoot_sdk/data/remote/requests/chatwoot_action_data.dart';
@@ -22,6 +23,7 @@ void main() {
     late ProviderContainer mockProviderContainer;
     final mockLocalStorage = MockLocalStorage();
     final mockRepository = MockChatwootRepository();
+    final localStorageParams = <ChatwootParameters>[];
 
     final testUser = ChatwootUser(
         identifier: "identifier",
@@ -36,11 +38,17 @@ void main() {
         userIdentifier: testUser.identifier);
 
     setUp(() async {
+      localStorageParams.clear();
+      // The mock is shared across tests; drop calls recorded by earlier tests.
+      clearInteractions(mockLocalStorage);
       when(mockRepository.initialize(testUser))
           .thenAnswer((realInvocation) => Future.microtask(() {}));
       mockProviderContainer = ProviderContainer(
           overrides:[
-            localStorageProvider.overrideWith((ref, params) => mockLocalStorage),
+            localStorageProvider.overrideWith((ref, params) {
+              localStorageParams.add(params);
+              return mockLocalStorage;
+            }),
             chatwootRepositoryProvider
                 .overrideWith((ref, params) => mockRepository)
           ]
@@ -93,7 +101,26 @@ void main() {
 
       //THEN
       verify(mockLocalStorage.clear());
-      verify(mockLocalStorage.dispose());
+      expect(localStorageParams.last.clientInstanceKey, testClientInstanceKey);
+      expect(localStorageParams.last.userIdentifier, testUser.identifier);
+    });
+
+    test(
+        'Given a client for the instance is still open when a clearData is called, then the open client should stay usable',
+        () async {
+      //GIVEN
+      when(mockLocalStorage.clear()).thenAnswer((_) => Future.microtask(() {}));
+
+      //WHEN
+      await ChatwootClient.clearData(
+          baseUrl: testBaseUrl,
+          inboxIdentifier: testInboxIdentifier,
+          userIdentifier: testUser.identifier);
+
+      //THEN
+      verifyNever(mockLocalStorage.dispose());
+      expect(ChatwootClient.providerContainerMap[testClientInstanceKey],
+          same(mockProviderContainer));
     });
 
     test(
